@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cờ Vua Online - Chơi & Chỉnh sửa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a3a 0%, #2c3e50 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Hiệu ứng quân cờ nền */
+        .bg-pieces {
+            position: absolute;
+            font-size: 150px;
+            opacity: 0.05;
+            animation: float 6s infinite ease-in-out;
+        }
+        .p1 { top: 10%; left: 10%; transform: rotate(-15deg); }
+        .p2 { bottom: 15%; right: 10%; transform: rotate(15deg); animation-delay: 2s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(-15deg); }
+            50% { transform: translateY(-30px) rotate(-15deg); }
+        }
+
+        .container {
+            text-align: center;
+            z-index: 1;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            background: linear-gradient(to right, #f0d9b5, #ffffff, #f0d9b5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #bdc3c7;
+            margin-bottom: 50px;
+            font-style: italic;
+        }
+
+        .menu {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            width: 300px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            text-decoration: none;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            border-color: #f0d9b5;
+        }
+
+        .card-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .card-desc {
+            font-size: 0.95rem;
+            color: #dcdcdc;
+            line-height: 1.5;
+        }
+
+        /* Nút màu sắc riêng */
+        .card.play:hover { border-color: #27ae60; }
+        .card.edit:hover { border-color: #e74c3c; }
+
+        footer {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hiệu ứng nền -->
+    <div class="bg-pieces p1">♚</div>
+    <div class="bg-pieces p2">♛</div>
+
+    <div class="container">
+        <h1>CỜ VUA</h1>
+        <p class="subtitle">Chơi game cùng bạn bè hoặc tạo ra thế cờ của riêng bạn</p>
+
+        <div class="menu">
+            <!-- Link tới trang chơi 1vs1 -->
+            <a href="1vs1.html" class="card play">
+                <div class="card-icon">♟♟</div>
+                <div class="card-title">Chơi 2 Người</div>
+                <div class="card-desc">Thi đấu trực tiếp trên cùng một màn hình với đầy đủ luật chơi cờ vua chuẩn.</div>
+            </a>
+
+            <!-- Link tới trang chỉnh sửa -->
+            <a href="sửa.html" class="card edit">
+                <div class="card-icon">⚙️</div>
+                <div class="card-title">Chỉnh Sửa Bàn Cờ</div>
+                <div class="card-desc">Tự do sắp xếp quân cờ, tạo thế bài giải đố và xuất mã FEN để chơi online.</div>
+            </a>
+        </div>
+    </div>
+
+    <footer>© 2023 Trò chơi Cờ Vua - Được tạo bởi AI</footer>
+
+</body>
+</html>

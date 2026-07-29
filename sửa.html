@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cờ Vua - Tự Chỉnh Sửa Bàn Cờ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #333; margin-bottom: 10px; }
+        .layout {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+        }
+        #chessboard {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            border: 4px solid #333;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .square {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 45px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        .white { background-color: #f0d9b5; }
+        .black { background-color: #b58863; }
+        .selected {
+            background-color: #ffff99 !important;
+            box-shadow: inset 0 0 5px #ff0000;
+        }
+        .highlight-move {
+            background-color: rgba(111, 174, 94, 0.7) !important;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            position: absolute;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .palette {
+            display: grid;
+            grid-template-columns: repeat(4, 50px);
+            gap: 10px;
+            justify-items: center;
+        }
+        .palette-item {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            background: #eee;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .palette-item.active { border-color: #e74c3c; }
+        .palette-item.eraser { font-size: 20px; font-weight: bold; color: #e74c3c; }
+        
+        .controls button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: white;
+        }
+        .controls button:hover { background-color: #2980b9; }
+        .controls button.clear { background-color: #e74c3c; }
+        .controls button.clear:hover { background-color: #c0392b; }
+        
+        #status {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            text-align: center;
+        }
+        .mode-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Cờ Vua - Chế Độ Chỉnh Sửa & Chơi</h1>
+    <div class="layout">
+        <div id="chessboard"></div>
+        
+        <div class="sidebar">
+            <div id="status">Đang ở chế độ: Chỉnh sửa</div>
+            <div class="controls">
+                <button onclick="toggleMode()">Chuyển sang Chơi</button>
+                <button onclick="clearBoard()" class="clear">Dọn sạch bàn cờ</button>
+                <button onclick="resetBoard()">Bàn cờ chuẩn</button>
+            </div>
+            
+            <div>
+                <h3>Khu vực quân cờ</h3>
+                <div class="palette" id="palette"></div>
+                <p class="mode-info">
+                    <b>Chế độ chỉnh sửa:</b> Chọn quân ở đây rồi bấm vào bàn cờ để đặt. Chọn "Xóa" để gỡ quân.<br>
+                    <b>Chế độ chơi:</b> Bấm vào quân để di chuyển theo luật.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let board = [];
+        let isPlayMode = false; // false: Chỉnh sửa, true: Chơi
+        let selectedPieceToPlace = null; // Quân cờ được chọn để đặt (trong mode chỉnh sửa)
+        let selectedSquare = null; // Ô đang chọn (trong mode chơi)
+        let possibleMoves = [];
+        let currentPlayer = 'w';
+
+        const pieces = {
+            'wK': '♔', 'wQ': '♕', 'wR': '♖', 'wB': '♗', 'wN': '♘', 'wP': '♙',
+            'bK': '♚', 'bQ': '♛', 'bR': '♜', 'bB': '♝', 'bN': '♞', 'bP': '♟'
+        };
+
+        // Khởi tạo bàn cờ chuẩn
+        function initStandardBoard() {
+            board = [
+                ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+                ['bP','bP','bP','bP','bP','bP','bP','bP'],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                ['wP','wP','wP','wP','wP','wP','wP','wP'],
+                ['wR','wN','wB','wQ','wK','wB','wN','wR']
+            ];
+            currentPlayer = 'w';
+            renderBoard();
+        }
+
+        // Vẽ khu vực chọn quân
+        function renderPalette() {
+            const palette = document.getElementById('palette');
+            palette.innerHTML = '';
+            const pieceList = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK'];
+            
+            pieceList.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'palette-item';
+                div.innerText = pieces[p];
+                div.style.color = p[0] === 'w' ? '#fff' : '#000';
+                div.style.textShadow = '0 0 2px #000';
+                div.dataset.piece = p;
+                div.onclick = () => selectPieceToPlace(p, div);
+                palette.appendChild(div);
+            });
+
+            // Thêm nút Xóa
+            const eraser = document.createElement('div');
+            eraser.className = 'palette-item eraser';
+            eraser.innerText = 'XÓA';
+            eraser.dataset.piece = 'erase';
+            eraser.onclick = () => selectPieceToPlace('erase', eraser);
+            palette.appendChild(eraser);
+        }
+
+        function selectPieceToPlace(piece, elem) {
+            selectedPieceToPlace = piece;
+            document.querySelectorAll('.palette-item').forEach(el => el.classList.remove('active'));
+            elem.classList.add('active');
+        }
+
+        // Vẽ bàn cờ
+        function renderBoard() {
+            const chessboard = document.getElementById('chessboard');
+            chessboard.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const square = document.createElement('div');
+                    square.className = (r + c) % 2 === 0 ? 'square white' : 'square black';
+                    square.dataset.row = r;
+                    square.dataset.col = c;
+                    
+                    if (board[r][c]) {
+                        square.innerText = pieces[board[r][c]];
+                        square.style.color = board[r][c][0] === 'w' ? '#fff' : '#000';
+                        square.style.textShadow = '0 0 2px #000';
+                    }
+
+                    if (isPlayMode && selectedSquare && selectedSquare.row === r && selectedSquare.col === c) {
+                        square.classList.add('selected');
+                    }
+
+                    if (isPlayMode && possibleMoves.some(m => m.row === r && m.col === c)) {
+                        const dot = document.createElement('div');
+                        dot.className = 'highlight-move';
+                        square.appendChild(dot);
+                    }
+
+                    square.addEventListener('click', handleSquareClick);
+                    chessboard.appendChild(square);
+                }
+            }
+        }
+
+        function handleSquareClick(e) {
+            const r = parseInt(e.currentTarget.dataset.row);
+            const c = parseInt(e.currentTarget.dataset.col);
+
+            if (!isPlayMode) {
+                // CHẾ ĐỘ CHỈNH SỬA
+                if (selectedPieceToPlace === null) {
+                    alert("Vui lòng chọn quân cờ ở bảng bên cạnh trước khi đặt lên bàn!");
+                    return;
+                }
+                if (selectedPieceToPlace === 'erase') {
+                    board[r][c] = null;
+                } else {
+                    board[r][c] = selectedPieceToPlace;
+                }
+                renderBoard();
+            } else {
+                // CHẾ ĐỘ CHƠI
+                const piece = board[r][c];
+                if (selectedSquare) {
+                    const move = possibleMoves.find(m => m.row === r && m.col === c);
+                    if (move) {
+                        makeMove(selectedSquare.row, selectedSquare.col, r, c);
+                        return;
+                    }
+                    if (piece && piece[0] === currentPlayer) {
+                        selectSquare(r, c);
+                        return;
+                    }
+                    selectedSquare = null;
+                    possibleMoves = [];
+                    renderBoard();
+                } else {
+                    if (piece && piece[0] === currentPlayer) {
+                        selectSquare(r, c);
+                    }
+                }
+            }
+        }
+
+        function toggleMode() {
+            isPlayMode = !isPlayMode;
+            selectedSquare = null;
+            possibleMoves = [];
+            document.getElementById('status').innerText = isPlayMode ? `Đang ở chế độ: Chơi (Lượt Trắng)` : 'Đang ở chế độ: Chỉnh sửa';
+            renderBoard();
+        }
+
+        function clearBoard() {
+            board = Array(8).fill(null).map(() => Array(8).fill(null));
+            renderBoard();
+        }
+
+        function resetBoard() {
+            initStandardBoard();
+        }
+
+        // --- LOGIC CHƠI CỜ VUA ---
+        function selectSquare(row, col) {
+            selectedSquare = { row, col };
+            possibleMoves = getPossibleMoves(row, col);
+            renderBoard();
+        }
+
+        function getPossibleMoves(row, col) {
+            const piece = board[row][col];
+            if (!piece) return [];
+            const type = piece[1];
+            const color = piece[0];
+            let moves = [];
+
+            switch(type) {
+                case 'P': moves = getPawnMoves(row, col, color); break;
+                case 'R': moves = getStraightMoves(row, col, color, [[0, 1], [0, -1], [1, 0], [-1, 0]]); break;
+                case 'N': moves = getKnightMoves(row, col, color); break;
+                case 'B': moves = getStraightMoves(row, col, color, [[1, 1], [1, -1], [-1, 1], [-1, -1]]); break;
+                case 'Q': moves = getStraightMoves(row, col, color, [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]); break;
+                case 'K': moves = getKingMoves(row, col, color); break;
+            }
+            return moves;
+        }
+
+        function isInside(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+        function getPawnMoves(r, c, color) {
+            let moves = [];
+            const dir = color === 'w' ? -1 : 1;
+            const startRow = color === 'w' ? 6 : 1;
+
+            if (isInside(r + dir, c) && !board[r + dir][c]) {
+                moves.push({ row: r + dir, col: c });
+                if (r === startRow && !board[r + 2 * dir][c]) {
+                    moves.push({ row: r + 2 * dir, col: c });
+                }
+            }
+            for (let dc of [-1, 1]) {
+                if (isInside(r + dir, c + dc) && board[r + dir][c + dc] && board[r + dir][c + dc][0] !== color) {
+                    moves.push({ row: r + dir, col: c + dc });
+                }
+            }
+            return moves;
+        }
+
+        function getStraightMoves(r, c, color, dirs) {
+            let moves = [];
+            for (let [dr, dc] of dirs) {
+                let nr = r + dr, nc = c + dc;
+                while (isInside(nr, nc)) {
+                    if (!board[nr][nc]) {
+                        moves.push({ row: nr, col: nc });
+                    } else {
+                        if (board[nr][nc][0] !== color) moves.push({ row: nr, col: nc });
+                        break;
+                    }
+                    nr += dr; nc += dc;
+                }
+            }
+            return moves;
+        }
+
+        function getKnightMoves(r, c, color) {
+            let moves = [];
+            const deltas = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+            for (let [dr, dc] of deltas) {
+                let nr = r + dr, nc = c + dc;
+                if (isInside(nr, nc) && (!board[nr][nc] || board[nr][nc][0] !== color)) {
+                    moves.push({ row: nr, col: nc });
+                }
+            }
+            return moves;
+        }
+
+        function getKingMoves(r, c, color) {
+            let moves = [];
+            const deltas = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+            for (let [dr, dc] of deltas) {
+                let nr = r + dr, nc = c + dc;
+                if (isInside(nr, nc) && (!board[nr][nc] || board[nr][nc][0] !== color)) {
+                    moves.push({ row: nr, col: nc });
+                }
+            }
+            return moves;
+        }
+
+        function makeMove(fromRow, fromCol, toRow, toCol) {
+            const piece = board[fromRow][fromCol];
+            board[toRow][toCol] = piece;
+            board[fromRow][fromCol] = null;
+
+            // Phong cấp Hậu
+            if (piece[1] === 'P' && (toRow === 0 || toRow === 7)) {
+                board[toRow][toCol] = piece[0] + 'Q';
+            }
+
+            currentPlayer = currentPlayer === 'w' ? 'b' : 'w';
+            selectedSquare = null;
+            possibleMoves = [];
+            document.getElementById('status').innerText = `Đang ở chế độ: Chơi (Lượt ${currentPlayer === 'w' ? 'Trắng' : 'Đen'})`;
+            renderBoard();
+        }
+
+        // Khởi tạo ban đầu
+        renderPalette();
+        initStandardBoard();
+    </script>
+</body>
+</html>
